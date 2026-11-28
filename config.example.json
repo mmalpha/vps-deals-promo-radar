@@ -1,0 +1,12 @@
+{
+  "affiliate_ids": {
+    "DigitalOcean": "your-digitalocean-referral-id",
+    "Vultr": "your-vultr-referral-code",
+    "Hetzner": "your-hetzner-ref",
+    "Linode": "your-linode-ref",
+    "OVHcloud": "your-ovh-ref",
+    "Contabo": "your-contabo-ref",
+    "RackNerd": "your-racknerd-ref"
+  },
+  "disclaimer": "This is an example config. Copy to config.json and add your real affiliate IDs. Never commit config.json to version control."
+}
