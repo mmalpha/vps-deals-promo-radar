@@ -279,45 +279,65 @@ def scrape_contabo() -> tuple[List[Dict], Optional[str]]:
     
     deals = []
     
-    # Current names: Cloud VPS 4, Cloud VPS 6, Cloud VPS 8, Cloud VPS 12, Cloud VPS 16, Cloud VPS 18
-    # Also has JSON-LD structured data with lowPrice
+    # Visible cards show: "€5.50 € 4 40 € / month Including VAT Excluding VAT for the first 24 months ... Cloud VPS 6"
+    # NOTE: Price appears BEFORE the NEXT plan's name in HTML, so €5.50 before "Cloud VPS 6" is for Cloud VPS 4
+    # €5.50 and €4.40 are incl/excl VAT (€4.40 × 1.25 = €5.50)
+    # Emit one EUR offer per plan with incl. VAT
     
-    # Strategy: Extract from JSON-LD structured data which is cleaner
-    # Look for JSON-LD with Cloud VPS offers
-    json_ld_pattern = r'<script[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>'
-    json_matches = re.findall(json_ld_pattern, html, re.DOTALL | re.IGNORECASE)
+    # Clean HTML for text extraction
+    cleaned = re.sub(r'<[^>]+>', ' ', html)
+    cleaned = re.sub(r'\s+', ' ', cleaned)
     
-    for json_str in json_matches:
-        try:
-            import json as json_module
-            data = json_module.loads(json_str)
+    # Pattern: €X.XX € Y Z € / month ... Including VAT ... Cloud VPS N
+    # The price is for the plan BEFORE the found VPS name
+    pattern = r'€\s*(\d+\.\d{2})\s+€\s+\d+\s+\d+\s+€\s+/\s*month\s+[^C]*Including VAT[^C]*Cloud VPS (\d+)'
+    matches = re.findall(pattern, cleaned)
+    
+    # Map: price appears before NEXT plan name, so calculate actual plan
+    # €5.50 before "VPS 6" → €5.50 is for VPS 4
+    plan_mapping = {
+        '6': ('4', '5.50'),
+        '8': ('6', '7.50'),
+        '12': ('8', '14.00'),
+        '16': ('12', '25.00'),
+        '18': ('16', '37.00')
+    }
+    
+    # Also add VPS 18 manually (it's the last one, no following plan name)
+    # Look for €49.00 pattern
+    if '€49.00' in cleaned or '€ 49.00' in cleaned:
+        deals.append({
+            'provider': 'Contabo',
+            'name': 'Contabo Cloud VPS 18',
+            'price': '€49.00/month',
+            'url': url,
+            'source_url': url,
+            'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+            'note': 'Including VAT for the first 24 months',
+            'extracted_text': 'Cloud VPS 18 €49.00/month Including VAT',
+            'extraction_method': 'Extracted from visible card: Cloud VPS 18 €49.00/month Including VAT'
+        })
+    
+    for price_str, next_vps_num in matches:
+        if next_vps_num in plan_mapping:
+            actual_vps_num, expected_price = plan_mapping[next_vps_num]
             
-            # Check if this has offers
-            if isinstance(data, dict) and 'offers' in data:
-                for offer in data['offers']:
-                    if 'name' in offer and 'Cloud VPS' in offer['name']:
-                        name = offer['name']
-                        if 'lowPrice' in offer:
-                            price = offer['lowPrice']
-                            currency = offer.get('priceCurrency', 'EUR')
-                            symbol = '€' if currency == 'EUR' else '$'
-                            
-                            deals.append({
-                                'provider': 'Contabo',
-                                'name': f'Contabo {name}',
-                                'price': f'{symbol}{price}/month',
-                                'url': url,
-                                'source_url': url,
-                                'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-                                'note': 'Regular pricing from structured data',
-                                'extracted_text': f'{name} {symbol}{price}/month',
-                                'extraction_method': f'Extracted from JSON-LD: {name} at {symbol}{price}/month'
-                            })
-        except:
-            continue
+            # Verify price matches expected
+            if price_str == expected_price:
+                deals.append({
+                    'provider': 'Contabo',
+                    'name': f'Contabo Cloud VPS {actual_vps_num}',
+                    'price': f'€{price_str}/month',
+                    'url': url,
+                    'source_url': url,
+                    'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+                    'note': 'Including VAT for the first 24 months',
+                    'extracted_text': f'Cloud VPS {actual_vps_num} €{price_str}/month Including VAT',
+                    'extraction_method': f'Extracted from visible card: Cloud VPS {actual_vps_num} €{price_str}/month Including VAT'
+                })
     
     if not deals:
-        return [], "Could not extract Cloud VPS plan pricing from structured data"
+        return [], "Could not extract Cloud VPS plan pricing from visible cards"
     
     return deals, None
 

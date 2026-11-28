@@ -1,6 +1,6 @@
 # VPS Provider Sources
 
-Last updated: 2026-11-28T08:49:13.440075Z
+Last updated: 2026-11-28T08:53:41.444384Z
 
 ## Extraction Requirements
 
@@ -13,7 +13,7 @@ Per project policy, only emit offers when all three can be bound from same HTML 
 
 ## Successfully Scraped
 
-- **Contabo**: 3 offer(s) - Extracted from JSON-LD: Cloud VPS 4 at €5.5/month
+- **Contabo**: 6 offer(s) - Extracted from visible card: Cloud VPS 18 €49.00/month Including VAT
 - **DigitalOcean**: 3 offer(s) - Extracted from pricing table: 512 MiB/1 vCPU at $4.00/mo
 - **Hetzner**: 20 offer(s) - Extracted from plan table: CX23 €5.99 per month excl. VAT
 - **OVHcloud**: 4 offer(s) - Extracted from plan listing: 2027 VPS-1 From $4.54/month
