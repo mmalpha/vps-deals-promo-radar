@@ -44,44 +44,69 @@ def build_index(data, providers_dict, site_dir):
     """Build index.html."""
     template = load_template('index.html')
     
-    # Build provider cards
+    # Build provider cards - use provider_links if no priced offers
     provider_cards = []
-    for provider, offers in sorted(providers_dict.items()):
-        min_price = "Varies"
-        for offer in offers:
-            if offer.get('price'):
-                min_price = offer['price']
-                break
-        
-        card_html = f'''
-        <div class="provider-card">
-            <h3><a href="provider-{provider.lower().replace(" ", "-")}.html">{provider}</a></h3>
-            <p class="price">{min_price}</p>
-            <p class="offer-count">{len(offers)} offer(s) available</p>
-            <a href="provider-{provider.lower().replace(" ", "-")}.html" class="btn">View Deals →</a>
-        </div>
-        '''
-        provider_cards.append(card_html)
     
-    # Build recent deals
-    recent_deals = []
-    for offer in data['offers'][:10]:
-        deal_html = f'''
-        <div class="deal-item">
-            <h4><a href="{offer['url']}" target="_blank" rel="noopener">{offer['name']}</a></h4>
-            <p class="provider">{offer['provider']}</p>
-            <p class="price">{format_price(offer.get('price'))}</p>
-            {f'<p class="note">{offer["note"]}</p>' if offer.get('note') else ''}
-            <a href="{offer['source_url']}" target="_blank" rel="noopener" class="source">Source</a>
+    if providers_dict:
+        # We have priced offers
+        for provider, offers in sorted(providers_dict.items()):
+            min_price = "Varies"
+            for offer in offers:
+                if offer.get('price'):
+                    min_price = offer['price']
+                    break
+            
+            card_html = f'''
+            <div class="provider-card">
+                <h3><a href="provider-{provider.lower().replace(" ", "-")}.html">{provider}</a></h3>
+                <p class="price">{min_price}</p>
+                <p class="offer-count">{len(offers)} offer(s) available</p>
+                <a href="provider-{provider.lower().replace(" ", "-")}.html" class="btn">View Deals →</a>
+            </div>
+            '''
+            provider_cards.append(card_html)
+    else:
+        # No priced offers - show provider links instead
+        for link in data.get('provider_links', []):
+            card_html = f'''
+            <div class="provider-card">
+                <h3><a href="{link['url']}" target="_blank" rel="noopener">{link['provider']}</a></h3>
+                <p class="note">{link['note']}</p>
+                <a href="{link['url']}" target="_blank" rel="noopener" class="btn">Visit Official Page →</a>
+            </div>
+            '''
+            provider_cards.append(card_html)
+    
+    # Build recent deals (or message if none)
+    if data['offers']:
+        recent_deals = []
+        for offer in data['offers'][:10]:
+            deal_html = f'''
+            <div class="deal-item">
+                <h4><a href="{offer['url']}" target="_blank" rel="noopener">{offer['name']}</a></h4>
+                <p class="provider">{offer['provider']}</p>
+                <p class="price">{format_price(offer.get('price'))}</p>
+                {f'<p class="note">{offer["note"]}</p>' if offer.get('note') else ''}
+                <a href="{offer['source_url']}" target="_blank" rel="noopener" class="source">Source</a>
+            </div>
+            '''
+            recent_deals.append(deal_html)
+        recent_deals_html = ''.join(recent_deals)
+    else:
+        recent_deals_html = '''
+        <div class="disclaimer">
+            <h3>🔍 Manual Verification Required</h3>
+            <p>Due to complex JavaScript-rendered pricing pages, automatic price extraction cannot reliably bind plan names, prices, and billing periods from the same HTML context.</p>
+            <p><strong>Please visit the official provider pages above to view current pricing.</strong></p>
+            <p>This directory follows a strict no-fake-data policy: an empty list with verified links is better than publishing wrong or unverifiable prices.</p>
         </div>
         '''
-        recent_deals.append(deal_html)
     
     html = template.substitute(
         provider_cards=''.join(provider_cards),
-        recent_deals=''.join(recent_deals),
+        recent_deals=recent_deals_html,
         total_offers=data['offer_count'],
-        total_providers=len(providers_dict),
+        total_providers=len(providers_dict) if providers_dict else len(data.get('provider_links', [])),
         last_updated=data['generated_at']
     )
     
@@ -94,6 +119,10 @@ def build_index(data, providers_dict, site_dir):
 
 def build_provider_pages(providers_dict, site_dir):
     """Build individual provider pages."""
+    if not providers_dict:
+        print("  Skipped provider pages (no priced offers)")
+        return
+        
     template = load_template('provider.html')
     
     for provider, offers in providers_dict.items():
@@ -132,23 +161,36 @@ def build_compare_page(data, providers_dict, site_dir):
     """Build comparison page."""
     template = load_template('compare.html')
     
-    # Build comparison table rows
-    rows = []
-    for offer in data['offers']:
-        row = f'''
+    # Build comparison table rows or message if none
+    if data['offers']:
+        rows = []
+        for offer in data['offers']:
+            row = f'''
+            <tr>
+                <td>{offer['provider']}</td>
+                <td><a href="{offer['url']}" target="_blank" rel="noopener">{offer['name']}</a></td>
+                <td class="price">{format_price(offer.get('price'))}</td>
+                <td>{offer.get('note', '-')}</td>
+                <td><a href="{offer['source_url']}" target="_blank" rel="noopener">Source</a></td>
+            </tr>
+            '''
+            rows.append(row)
+        comparison_html = ''.join(rows)
+    else:
+        comparison_html = '''
         <tr>
-            <td>{offer['provider']}</td>
-            <td><a href="{offer['url']}" target="_blank" rel="noopener">{offer['name']}</a></td>
-            <td class="price">{format_price(offer.get('price'))}</td>
-            <td>{offer.get('note', '-')}</td>
-            <td><a href="{offer['source_url']}" target="_blank" rel="noopener">Source</a></td>
+            <td colspan="5" style="text-align: center; padding: 40px;">
+                <strong>No automatically extracted pricing available.</strong><br><br>
+                Modern VPS provider pages use complex JavaScript rendering that prevents reliable automatic extraction
+                of plan names, prices, and billing periods from the same context.<br><br>
+                Please visit the <a href="index.html">homepage</a> for official provider links.
+            </td>
         </tr>
         '''
-        rows.append(row)
     
     html = template.substitute(
         total_offers=data['offer_count'],
-        comparison_rows=''.join(rows)
+        comparison_rows=comparison_html
     )
     
     output_file = site_dir / 'compare.html'

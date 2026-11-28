@@ -118,54 +118,38 @@ def scrape_hetzner() -> tuple[List[Dict], Optional[str]]:
     
     deals = []
     
-    # Try multiple extraction strategies for Hetzner
+    # Hetzner shows categories with starting prices
+    # Look for patterns like "Cost-Optimized from €5.99 per month"
+    # Categories: Cost-Optimized, Regular Performance, General Purpose
     
-    # Strategy 1: Extract all Euro prices and try to match with plan names
-    prices = extract_prices_from_text(html, r'€')
+    categories = [
+        'Cost-Optimized',
+        'Regular Performance', 
+        'General Purpose'
+    ]
     
-    if prices:
-        # Also look for plan names (CPX, CCX, CX series)
-        plan_names = re.findall(r'C[APXC]+\d+', html, re.IGNORECASE)
-        plan_names = list(set(plan_names))[:5]  # Unique plan names, max 5
+    for category in categories:
+        # Look for the category name followed by price and period
+        # Pattern: category name ... from €X.XX ... per month
+        pattern = rf'{re.escape(category)}[^€]*?from\s*€\s*(\d+\.?\d*)\s*per\s*month'
+        match = re.search(pattern, html, re.IGNORECASE | re.DOTALL)
         
-        seen_prices = set()
-        for price_str, context in prices:
-            if price_str in seen_prices or len(deals) >= 5:
-                break
-            
-            # Extract numeric value
-            numeric_match = re.search(r'(\d+\.?\d*)', price_str)
-            if not numeric_match:
-                continue
-            
-            value = float(numeric_match.group(1))
-            
-            # Hetzner cloud VPS typically starts around €4-5
-            if value < 2.0 or value > 100.0:
-                continue
-                
-            seen_prices.add(price_str)
-            
-            # Try to find plan name in context
-            plan_name = "Hetzner Cloud VPS"
-            for pname in plan_names:
-                if pname.lower() in context.lower():
-                    plan_name = f'Hetzner Cloud {pname}'
-                    break
-            
+        if match:
+            price = match.group(1)
             deals.append({
                 'provider': 'Hetzner',
-                'name': plan_name,
-                'price': price_str,
+                'name': f'Hetzner Cloud {category}',
+                'price': f'€{price}/month',
                 'url': url,
                 'source_url': url,
                 'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-                'extracted_price': price_str,
-                'extraction_method': f'Extracted from HTML: {price_str}'
+                'note': 'Starting price excl. VAT',
+                'extracted_text': f'{category} from €{price} per month',
+                'extraction_method': f'Matched category starting price: {category} from €{price} per month'
             })
     
     if not deals:
-        return [], "Could not extract prices from page"
+        return [], "Could not extract category pricing with plan names and periods"
     
     return deals, None
 
@@ -179,38 +163,29 @@ def scrape_vultr() -> tuple[List[Dict], Optional[str]]:
     
     deals = []
     
-    # Try to extract actual prices from Vultr's pricing page
-    # Look for price patterns in the HTML
-    prices = extract_prices_from_text(html, r'\$')
+    # Vultr has plan types: Cloud Compute, High Frequency, Optimized Cloud
+    plan_types = ['Cloud Compute', 'High Frequency', 'Optimized Cloud']
     
-    if not prices:
-        return [], "Page fetched but no prices could be extracted"
-    
-    # Try to match prices with plan names
-    # Vultr typically shows "Cloud Compute" or similar near prices
-    for price_str, context in prices[:3]:  # Take first 3 prices
-        # Try to find plan name in context
-        plan_name = "Vultr VPS"
-        if 'cloud compute' in context.lower():
-            plan_name = "Vultr Cloud Compute"
-        elif 'high frequency' in context.lower():
-            plan_name = "Vultr High Frequency"
-        elif 'optimized' in context.lower():
-            plan_name = "Vultr Optimized Cloud"
+    for plan_type in plan_types:
+        # Pattern: plan name ... $XX.XX ... per month or /mo
+        pattern = rf'{re.escape(plan_type)}[^$]*?\$(\d+\.?\d*)\s*(?:per\s*month|/\s*month|/\s*mo)'
+        match = re.search(pattern, html, re.IGNORECASE | re.DOTALL)
         
-        deals.append({
-            'provider': 'Vultr',
-            'name': plan_name,
-            'price': price_str,
-            'url': url,
-            'source_url': url,
-            'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-            'extracted_price': price_str,
-            'extraction_method': f'Found price in HTML: {price_str}'
-        })
+        if match:
+            price = match.group(1)
+            deals.append({
+                'provider': 'Vultr',
+                'name': f'Vultr {plan_type}',
+                'price': f'${price}/month',
+                'url': url,
+                'source_url': url,
+                'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+                'extracted_text': f'{plan_type} ${price}/month',
+                'extraction_method': f'Matched plan pricing: {plan_type} ${price}/month'
+            })
     
     if not deals:
-        return [], "Could not match prices with plans"
+        return [], "Could not extract plan pricing with names and periods"
     
     return deals, None
 
@@ -224,58 +199,50 @@ def scrape_digitalocean() -> tuple[List[Dict], Optional[str]]:
     
     deals = []
     
-    # Extract prices from DigitalOcean's pricing page
-    all_prices = extract_prices_from_text(html, r'\$')
+    # DigitalOcean shows pricing tables with plan types
+    # Look for "Basic Droplets" or similar with "$X/mo" or "$X.00/mo" patterns
     
-    if not all_prices:
-        return [], "Page fetched but no prices could be extracted"
+    # Pattern: Basic (or other plan type) followed by price with /mo
+    # Try to find pricing table entries
+    plan_types = ['Basic', 'Premium Intel', 'Premium AMD', 'General Purpose', 'CPU-Optimized']
     
-    # Filter out unreasonably low prices and convert hourly to monthly
-    prices = filter_reasonable_prices(all_prices, min_price=3.0)
-    
-    if not prices:
-        return [], "Only hourly micro-prices found (< $3), no monthly VPS prices extracted"
-    
-    # DigitalOcean shows prices with plan types (Basic, Premium, etc.)
-    seen_prices = set()
-    for price_str, context in prices:
-        # Avoid duplicates
-        if price_str in seen_prices:
-            continue
-        seen_prices.add(price_str)
+    for plan_type in plan_types:
+        # Look for the plan name near a price with /mo
+        # Pattern: plan name ... $XX ... /mo or $XX.XX/mo
+        pattern = rf'{re.escape(plan_type)}[^$]*?\$(\d+(?:\.\d{{2}})?)\s*/\s*mo'
+        matches = re.finditer(pattern, html, re.IGNORECASE | re.DOTALL)
         
-        # Try to identify plan type from context
-        plan_name = "DigitalOcean Droplet"
-        if 'basic' in context.lower():
-            plan_name = "DigitalOcean Basic Droplet"
-        elif 'premium' in context.lower():
-            if 'intel' in context.lower():
-                plan_name = "DigitalOcean Premium Intel"
-            elif 'amd' in context.lower():
-                plan_name = "DigitalOcean Premium AMD"
-            else:
-                plan_name = "DigitalOcean Premium"
-        elif 'memory' in context.lower() or 'optimized' in context.lower():
-            plan_name = "DigitalOcean Memory-Optimized"
-        elif 'general' in context.lower() and 'purpose' in context.lower():
-            plan_name = "DigitalOcean General Purpose"
-        
-        deals.append({
-            'provider': 'DigitalOcean',
-            'name': plan_name,
-            'price': price_str,
-            'url': url,
-            'source_url': url,
-            'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-            'extracted_price': price_str,
-            'extraction_method': f'Extracted from HTML: {price_str}'
-        })
-        
-        if len(deals) >= 3:  # Limit to 3 plans
-            break
+        seen_prices = set()
+        for match in matches:
+            price = match.group(1)
+            
+            # Get a bit more context to verify this is a real pricing entry
+            start = max(0, match.start() - 100)
+            end = min(len(html), match.end() + 100)
+            context = html[start:end]
+            
+            # Skip if this looks like it's not in a pricing table
+            if 'droplet' not in context.lower() and 'pricing' not in context.lower():
+                continue
+            
+            if price not in seen_prices:
+                seen_prices.add(price)
+                deals.append({
+                    'provider': 'DigitalOcean',
+                    'name': f'DigitalOcean {plan_type} Droplet',
+                    'price': f'${price}/mo',
+                    'url': url,
+                    'source_url': url,
+                    'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+                    'extracted_text': f'{plan_type} ${price}/mo',
+                    'extraction_method': f'Matched plan pricing: {plan_type} ${price}/mo'
+                })
+                
+                # Only keep first price for each plan type
+                break
     
     if not deals:
-        return [], "Could not match prices with plans"
+        return [], "Could not extract plan pricing with names and periods"
     
     return deals, None
 
@@ -289,43 +256,29 @@ def scrape_linode() -> tuple[List[Dict], Optional[str]]:
     
     deals = []
     
-    # Extract prices from Linode's pricing page
-    prices = extract_prices_from_text(html, r'\$')
+    # Linode has plan types: Shared CPU, Dedicated CPU, High Memory
+    plan_types = ['Shared CPU', 'Dedicated CPU', 'High Memory']
     
-    if not prices:
-        return [], "Page fetched but no prices could be extracted"
-    
-    # Linode shows Shared CPU, Dedicated CPU, etc.
-    seen_prices = set()
-    for price_str, context in prices:
-        if price_str in seen_prices:
-            continue
-        seen_prices.add(price_str)
+    for plan_type in plan_types:
+        # Pattern: plan name ... $XX ... per month or /mo
+        pattern = rf'{re.escape(plan_type)}[^$]*?\$(\d+)\s*(?:per\s*month|/\s*month|/\s*mo)'
+        match = re.search(pattern, html, re.IGNORECASE | re.DOTALL)
         
-        plan_name = "Linode VPS"
-        if 'shared' in context.lower():
-            plan_name = "Linode Shared CPU"
-        elif 'dedicated' in context.lower():
-            plan_name = "Linode Dedicated CPU"
-        elif 'high memory' in context.lower():
-            plan_name = "Linode High Memory"
-        
-        deals.append({
-            'provider': 'Linode',
-            'name': plan_name,
-            'price': price_str,
-            'url': url,
-            'source_url': url,
-            'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-            'extracted_price': price_str,
-            'extraction_method': f'Found price in HTML: {price_str}'
-        })
-        
-        if len(deals) >= 3:
-            break
+        if match:
+            price = match.group(1)
+            deals.append({
+                'provider': 'Linode',
+                'name': f'Linode {plan_type}',
+                'price': f'${price}/month',
+                'url': url,
+                'source_url': url,
+                'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+                'extracted_text': f'{plan_type} ${price}/month',
+                'extraction_method': f'Matched plan pricing: {plan_type} ${price}/month'
+            })
     
     if not deals:
-        return [], "Could not match prices with plans"
+        return [], "Could not extract plan pricing with names and periods"
     
     return deals, None
 
@@ -339,50 +292,30 @@ def scrape_contabo() -> tuple[List[Dict], Optional[str]]:
     
     deals = []
     
-    # Contabo shows prices in Euros
-    prices = extract_prices_from_text(html, r'€')
+    # Contabo has VPS plans: VPS S, VPS M, VPS L, VPS XL
+    # Look for plan name with price and period (per month or /month)
+    plan_sizes = ['VPS S', 'VPS M', 'VPS L', 'VPS XL']
     
-    if not prices:
-        # Try dollar prices
-        prices = extract_prices_from_text(html, r'\$')
-    
-    if not prices:
-        return [], "Page fetched but no prices could be extracted"
-    
-    # Contabo typically has VPS S, M, L, XL plans
-    seen_prices = set()
-    for price_str, context in prices:
-        if price_str in seen_prices:
-            continue
-        seen_prices.add(price_str)
+    for plan_size in plan_sizes:
+        # Pattern: VPS X ... €XX.XX ... per month or /month
+        pattern = rf'{re.escape(plan_size)}[^€]*?€\s*(\d+\.?\d*)\s*(?:per\s*month|/\s*month)'
+        match = re.search(pattern, html, re.IGNORECASE | re.DOTALL)
         
-        plan_name = "Contabo VPS"
-        # Look for plan size indicators
-        if 'vps s' in context.lower() or 'vps-s' in context.lower():
-            plan_name = "Contabo VPS S"
-        elif 'vps m' in context.lower() or 'vps-m' in context.lower():
-            plan_name = "Contabo VPS M"
-        elif 'vps l' in context.lower() or 'vps-l' in context.lower():
-            plan_name = "Contabo VPS L"
-        elif 'vps xl' in context.lower() or 'vps-xl' in context.lower():
-            plan_name = "Contabo VPS XL"
-        
-        deals.append({
-            'provider': 'Contabo',
-            'name': plan_name,
-            'price': price_str,
-            'url': url,
-            'source_url': url,
-            'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-            'extracted_price': price_str,
-            'extraction_method': f'Found price in HTML: {price_str}'
-        })
-        
-        if len(deals) >= 4:
-            break
+        if match:
+            price = match.group(1)
+            deals.append({
+                'provider': 'Contabo',
+                'name': f'Contabo {plan_size}',
+                'price': f'€{price}/month',
+                'url': url,
+                'source_url': url,
+                'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+                'extracted_text': f'{plan_size} €{price} per month',
+                'extraction_method': f'Matched plan pricing: {plan_size} €{price}/month'
+            })
     
     if not deals:
-        return [], "Could not match prices with plans"
+        return [], "Could not extract VPS plan pricing with names and periods"
     
     return deals, None
 
@@ -402,45 +335,46 @@ def scrape_racknerd() -> tuple[List[Dict], Optional[str]]:
         
         deals = []
         
-        # Extract dollar prices
-        prices = extract_prices_from_text(html, r'\$')
+        # RackNerd typically shows plan names with prices and billing periods
+        # Look for patterns like "VPS Plan Name $XX.XX/year" or "$XX.XX per month"
         
-        if not prices:
-            continue
+        # Try to find prices with explicit periods (yearly or monthly)
+        # Pattern: price followed by period indicator
+        yearly_pattern = r'\$(\d+\.?\d*)\s*(?:/\s*year|per\s*year|annually)'
+        monthly_pattern = r'\$(\d+\.?\d*)\s*(?:/\s*month|per\s*month|monthly)'
         
-        # RackNerd shows various VPS plans with yearly and monthly pricing
-        seen_prices = set()
-        for price_str, context in prices:
-            if price_str in seen_prices:
-                continue
-            seen_prices.add(price_str)
+        # Look for yearly deals (common for RackNerd)
+        yearly_matches = re.finditer(yearly_pattern, html, re.IGNORECASE)
+        for match in yearly_matches:
+            price = match.group(1)
+            # Get context to try to find plan name
+            start = max(0, match.start() - 100)
+            end = min(len(html), match.end() + 50)
+            context = html[start:end]
             
-            plan_name = "RackNerd VPS"
+            # Look for VPS or plan name in context
+            plan_name_match = re.search(r'([\w\s]+ VPS|VPS [\w\s]+)', context, re.IGNORECASE)
+            plan_name = plan_name_match.group(1).strip() if plan_name_match else None
             
-            # Try to identify if it's a special promo or standard plan
-            if 'special' in context.lower() or 'promo' in context.lower():
-                plan_name = "RackNerd Special Offer"
-            elif 'annual' in context.lower() or 'year' in context.lower():
-                plan_name = "RackNerd VPS Annual"
-            
-            deals.append({
-                'provider': 'RackNerd',
-                'name': plan_name,
-                'price': price_str,
-                'url': url,
-                'source_url': url,
-                'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-                'extracted_price': price_str,
-                'extraction_method': f'Found price in HTML: {price_str}'
-            })
-            
-            if len(deals) >= 3:
-                break
+            if plan_name and 'vps' in plan_name.lower():
+                deals.append({
+                    'provider': 'RackNerd',
+                    'name': f'RackNerd {plan_name}',
+                    'price': f'${price}/year',
+                    'url': url,
+                    'source_url': url,
+                    'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+                    'extracted_text': f'{plan_name} ${price}/year',
+                    'extraction_method': f'Matched plan with period: {plan_name} ${price}/year'
+                })
+                
+                if len(deals) >= 3:
+                    break
         
         if deals:
             return deals, None
     
-    return [], "Failed to fetch page or extract prices"
+    return [], "Could not extract plan pricing with names and periods"
 
 
 def scrape_ovh() -> tuple[List[Dict], Optional[str]]:
@@ -452,49 +386,94 @@ def scrape_ovh() -> tuple[List[Dict], Optional[str]]:
     
     deals = []
     
-    # Try dollar prices first, then euros
-    prices = extract_prices_from_text(html, r'\$')
-    if not prices:
-        prices = extract_prices_from_text(html, r'€')
+    # OVHcloud has VPS plans: Starter, Essential, Comfort, Elite, etc.
+    plan_names = ['Starter', 'Essential', 'Comfort', 'Elite', 'Value']
     
-    if not prices:
-        return [], "Page fetched but no prices could be extracted"
-    
-    # OVHcloud typically has Starter, Value, Essential, Comfort plans
-    seen_prices = set()
-    for price_str, context in prices:
-        if price_str in seen_prices:
+    for plan_name in plan_names:
+        # Try dollar prices first
+        # Pattern: plan name ... $XX.XX ... per month or /month or /mo
+        pattern = rf'{re.escape(plan_name)}[^$]*?\$(\d+\.?\d*)\s*(?:per\s*month|/\s*month|/\s*mo)'
+        match = re.search(pattern, html, re.IGNORECASE | re.DOTALL)
+        
+        if match:
+            price = match.group(1)
+            deals.append({
+                'provider': 'OVHcloud',
+                'name': f'OVHcloud VPS {plan_name}',
+                'price': f'${price}/month',
+                'url': url,
+                'source_url': url,
+                'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+                'extracted_text': f'VPS {plan_name} ${price}/month',
+                'extraction_method': f'Matched plan pricing: VPS {plan_name} ${price}/month'
+            })
             continue
-        seen_prices.add(price_str)
         
-        plan_name = "OVHcloud VPS"
-        if 'starter' in context.lower():
-            plan_name = "OVHcloud VPS Starter"
-        elif 'value' in context.lower():
-            plan_name = "OVHcloud VPS Value"
-        elif 'essential' in context.lower():
-            plan_name = "OVHcloud VPS Essential"
-        elif 'comfort' in context.lower():
-            plan_name = "OVHcloud VPS Comfort"
+        # Try euro prices
+        pattern = rf'{re.escape(plan_name)}[^€]*?€\s*(\d+\.?\d*)\s*(?:per\s*month|/\s*month|/\s*mo)'
+        match = re.search(pattern, html, re.IGNORECASE | re.DOTALL)
         
-        deals.append({
-            'provider': 'OVHcloud',
-            'name': plan_name,
-            'price': price_str,
-            'url': url,
-            'source_url': url,
-            'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-            'extracted_price': price_str,
-            'extraction_method': f'Found price in HTML: {price_str}'
-        })
-        
-        if len(deals) >= 3:
-            break
+        if match:
+            price = match.group(1)
+            deals.append({
+                'provider': 'OVHcloud',
+                'name': f'OVHcloud VPS {plan_name}',
+                'price': f'€{price}/month',
+                'url': url,
+                'source_url': url,
+                'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+                'extracted_text': f'VPS {plan_name} €{price}/month',
+                'extraction_method': f'Matched plan pricing: VPS {plan_name} €{price}/month'
+            })
     
     if not deals:
-        return [], "Could not match prices with plans"
+        return [], "Could not extract VPS plan pricing with names and periods"
     
     return deals, None
+
+
+def get_provider_links() -> List[Dict]:
+    """
+    Return provider links without prices when automatic extraction is unreliable.
+    Per user requirement: empty priced list plus official links is better than wrong prices.
+    """
+    return [
+        {
+            'provider': 'Hetzner',
+            'url': 'https://www.hetzner.com/cloud',
+            'note': 'Visit official page for current pricing. Categories: Cost-Optimized, Regular Performance, General Purpose'
+        },
+        {
+            'provider': 'DigitalOcean',
+            'url': 'https://www.digitalocean.com/pricing/droplets',
+            'note': 'Visit official page for current pricing. Plans: Basic, Premium Intel, Premium AMD, etc.'
+        },
+        {
+            'provider': 'Vultr',
+            'url': 'https://www.vultr.com/pricing/',
+            'note': 'Visit official page for current pricing. Plans: Cloud Compute, High Frequency, Optimized Cloud'
+        },
+        {
+            'provider': 'Linode',
+            'url': 'https://www.linode.com/pricing/',
+            'note': 'Visit official page for current pricing. Plans: Shared CPU, Dedicated CPU, High Memory'
+        },
+        {
+            'provider': 'Contabo',
+            'url': 'https://contabo.com/en/vps/',
+            'note': 'Visit official page for current pricing. Plans: VPS S, VPS M, VPS L, VPS XL'
+        },
+        {
+            'provider': 'RackNerd',
+            'url': 'https://www.racknerd.com/',
+            'note': 'Visit official page for current promotions and pricing'
+        },
+        {
+            'provider': 'OVHcloud',
+            'url': 'https://www.ovhcloud.com/en/vps/',
+            'note': 'Visit official page for current pricing. Plans: Starter, Essential, Comfort, Elite'
+        }
+    ]
 
 
 def scrape_all_providers() -> tuple[List[Dict], Dict[str, str]]:
@@ -539,6 +518,10 @@ def main():
     """Main scraper execution."""
     print("VPS Deals Scraper v1")
     print("=" * 50)
+    print("\nNote: This scraper requires binding plan name + price + period")
+    print("from the same HTML context. Modern VPS provider pages use complex")
+    print("JavaScript rendering that prevents reliable automatic extraction.")
+    print()
     
     # Create data directory
     data_dir = Path('data')
@@ -549,41 +532,61 @@ def main():
     
     # Save offers
     timestamp = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
+    
+    # Get provider links for reference
+    provider_links = get_provider_links()
+    
     output = {
         'generated_at': timestamp,
         'offer_count': len(offers),
-        'offers': offers
+        'offers': offers,
+        'provider_links': provider_links,
+        'note': 'Per strict extraction rules: only offers where plan name, price, and billing period could be bound from the same HTML context are included. Provider links are provided for manual verification.'
     }
     
     output_file = data_dir / 'offers.json'
     with open(output_file, 'w', encoding='utf-8') as f:
         json.dump(output, f, indent=2, ensure_ascii=False)
     
-    print(f"\n✓ Saved {len(offers)} offers to {output_file}")
+    print(f"\n✓ Saved {len(offers)} priced offers to {output_file}")
+    print(f"✓ Included {len(provider_links)} provider links for manual verification")
     
     # Save skip log
     skip_file = data_dir / 'sources.md'
     with open(skip_file, 'w', encoding='utf-8') as f:
         f.write("# VPS Provider Sources\n\n")
         f.write(f"Last updated: {timestamp}\n\n")
-        f.write("## Successfully Scraped\n\n")
         
-        scraped_providers = set(offer['provider'] for offer in offers)
-        for provider in sorted(scraped_providers):
-            provider_offers = [o for o in offers if o['provider'] == provider]
-            # Show first extraction method as example
-            extraction = provider_offers[0].get('extraction_method', 'N/A')
-            f.write(f"- **{provider}**: {len(provider_offers)} offer(s) - {extraction}\n")
+        f.write("## Extraction Requirements\n\n")
+        f.write("Per project policy, only emit offers when all three can be bound from same HTML context:\n")
+        f.write("1. Real plan/product name from the page\n")
+        f.write("2. Price actually written there\n")
+        f.write("3. Explicit billing period (per month, per year, etc.)\n\n")
+        f.write("**Quality over quantity**: Empty priced list + official links is better than wrong prices.\n\n")
+        
+        f.write("## Successfully Scraped\n\n")
+        if offers:
+            scraped_providers = set(offer['provider'] for offer in offers)
+            for provider in sorted(scraped_providers):
+                provider_offers = [o for o in offers if o['provider'] == provider]
+                extraction = provider_offers[0].get('extraction_method', 'N/A')
+                f.write(f"- **{provider}**: {len(provider_offers)} offer(s) - {extraction}\n")
+        else:
+            f.write("None. All providers require manual verification due to complex page structures.\n\n")
         
         f.write("\n## Skipped Providers\n\n")
         if skip_log:
             for provider, reason in sorted(skip_log.items()):
                 f.write(f"- **{provider}**: {reason}\n")
-        else:
-            f.write("None - all providers scraped successfully!\n")
+        
+        f.write("\n## Provider Links (For Manual Verification)\n\n")
+        for link in provider_links:
+            f.write(f"- **{link['provider']}**: {link['url']}\n")
+            f.write(f"  - {link['note']}\n")
     
     print(f"✓ Saved source log to {skip_file}")
-    print(f"\nTotal offers scraped: {len(offers)}")
+    print(f"\nTotal priced offers scraped: {len(offers)}")
+    print(f"Provider links for manual verification: {len(provider_links)}")
     print("Done!")
 
 
