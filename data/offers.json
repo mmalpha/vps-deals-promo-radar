@@ -1,60 +1,166 @@
 {
-  "generated_at": "2026-11-28T08:28:18.160375Z",
-  "offer_count": 6,
+  "generated_at": "2026-11-28T08:34:14.395986Z",
+  "offer_count": 16,
   "offers": [
     {
       "provider": "Hetzner",
       "name": "Hetzner Cloud VPS",
-      "price": "From €4.15/mo",
+      "price": "€ 80.70",
       "url": "https://www.hetzner.com/cloud",
       "source_url": "https://www.hetzner.com/cloud",
-      "scraped_at": "2026-11-28T08:28:08.520494Z",
-      "note": "Check official page for current pricing"
+      "scraped_at": "2026-11-28T08:34:05.315446Z",
+      "extracted_price": "€ 80.70",
+      "extraction_method": "Extracted from HTML: € 80.70"
+    },
+    {
+      "provider": "Hetzner",
+      "name": "Hetzner Cloud VPS",
+      "price": "€ 5.99",
+      "url": "https://www.hetzner.com/cloud",
+      "source_url": "https://www.hetzner.com/cloud",
+      "scraped_at": "2026-11-28T08:34:05.315487Z",
+      "extracted_price": "€ 5.99",
+      "extraction_method": "Extracted from HTML: € 5.99"
+    },
+    {
+      "provider": "Hetzner",
+      "name": "Hetzner Cloud VPS",
+      "price": "€ 5.49",
+      "url": "https://www.hetzner.com/cloud",
+      "source_url": "https://www.hetzner.com/cloud",
+      "scraped_at": "2026-11-28T08:34:05.315492Z",
+      "extracted_price": "€ 5.49",
+      "extraction_method": "Extracted from HTML: € 5.49"
+    },
+    {
+      "provider": "Hetzner",
+      "name": "Hetzner Cloud VPS",
+      "price": "€ 36.99",
+      "url": "https://www.hetzner.com/cloud",
+      "source_url": "https://www.hetzner.com/cloud",
+      "scraped_at": "2026-11-28T08:34:05.315495Z",
+      "extracted_price": "€ 36.99",
+      "extraction_method": "Extracted from HTML: € 36.99"
     },
     {
       "provider": "DigitalOcean",
-      "name": "DigitalOcean Basic Droplet",
-      "price": "From $4/mo",
+      "name": "DigitalOcean Droplet",
+      "price": "$3.11",
       "url": "https://www.digitalocean.com/pricing/droplets",
       "source_url": "https://www.digitalocean.com/pricing/droplets",
-      "scraped_at": "2026-11-28T08:28:10.649070Z",
-      "note": "Starting configuration"
+      "scraped_at": "2026-11-28T08:34:07.440861Z",
+      "extracted_price": "$3.11",
+      "extraction_method": "Extracted from HTML: $3.11"
     },
     {
       "provider": "DigitalOcean",
-      "name": "DigitalOcean Premium Intel",
-      "price": "From $7/mo",
+      "name": "DigitalOcean Droplet",
+      "price": "$5",
       "url": "https://www.digitalocean.com/pricing/droplets",
       "source_url": "https://www.digitalocean.com/pricing/droplets",
-      "scraped_at": "2026-11-28T08:28:10.649090Z",
-      "note": "Premium Intel CPU"
+      "scraped_at": "2026-11-28T08:34:07.440878Z",
+      "extracted_price": "$5",
+      "extraction_method": "Extracted from HTML: $5"
+    },
+    {
+      "provider": "DigitalOcean",
+      "name": "DigitalOcean Droplet",
+      "price": "$3",
+      "url": "https://www.digitalocean.com/pricing/droplets",
+      "source_url": "https://www.digitalocean.com/pricing/droplets",
+      "scraped_at": "2026-11-28T08:34:07.440882Z",
+      "extracted_price": "$3",
+      "extraction_method": "Extracted from HTML: $3"
     },
     {
       "provider": "Contabo",
-      "name": "Contabo VPS S",
-      "price": "From €5.99/mo",
+      "name": "Contabo VPS",
+      "price": "€5.50",
       "url": "https://contabo.com/en/vps/",
       "source_url": "https://contabo.com/en/vps/",
-      "scraped_at": "2026-11-28T08:28:14.861728Z",
-      "note": "Budget VPS option"
+      "scraped_at": "2026-11-28T08:34:10.755774Z",
+      "extracted_price": "€5.50",
+      "extraction_method": "Found price in HTML: €5.50"
+    },
+    {
+      "provider": "Contabo",
+      "name": "Contabo VPS",
+      "price": "€7.50",
+      "url": "https://contabo.com/en/vps/",
+      "source_url": "https://contabo.com/en/vps/",
+      "scraped_at": "2026-11-28T08:34:10.755801Z",
+      "extracted_price": "€7.50",
+      "extraction_method": "Found price in HTML: €7.50"
+    },
+    {
+      "provider": "Contabo",
+      "name": "Contabo VPS",
+      "price": "€14.00",
+      "url": "https://contabo.com/en/vps/",
+      "source_url": "https://contabo.com/en/vps/",
+      "scraped_at": "2026-11-28T08:34:10.755813Z",
+      "extracted_price": "€14.00",
+      "extraction_method": "Found price in HTML: €14.00"
+    },
+    {
+      "provider": "Contabo",
+      "name": "Contabo VPS",
+      "price": "€25.00",
+      "url": "https://contabo.com/en/vps/",
+      "source_url": "https://contabo.com/en/vps/",
+      "scraped_at": "2026-11-28T08:34:10.755823Z",
+      "extracted_price": "€25.00",
+      "extraction_method": "Found price in HTML: €25.00"
     },
     {
       "provider": "RackNerd",
       "name": "RackNerd VPS",
-      "price": "From $10.18/year",
+      "price": "$2.24",
       "url": "https://www.racknerd.com/",
       "source_url": "https://www.racknerd.com/",
-      "scraped_at": "2026-11-28T08:28:16.053788Z",
-      "note": "Check website for current promotions"
+      "scraped_at": "2026-11-28T08:34:12.198639Z",
+      "extracted_price": "$2.24",
+      "extraction_method": "Found price in HTML: $2.24"
+    },
+    {
+      "provider": "RackNerd",
+      "name": "RackNerd VPS",
+      "price": "$139",
+      "url": "https://www.racknerd.com/",
+      "source_url": "https://www.racknerd.com/",
+      "scraped_at": "2026-11-28T08:34:12.198656Z",
+      "extracted_price": "$139",
+      "extraction_method": "Found price in HTML: $139"
     },
     {
       "provider": "OVHcloud",
-      "name": "OVHcloud VPS Starter",
-      "price": "From $6/mo",
+      "name": "OVHcloud VPS Value",
+      "price": "$4.54",
       "url": "https://www.ovhcloud.com/en/vps/",
       "source_url": "https://www.ovhcloud.com/en/vps/",
-      "scraped_at": "2026-11-28T08:28:17.160086Z",
-      "note": "Entry-level VPS"
+      "scraped_at": "2026-11-28T08:34:13.395629Z",
+      "extracted_price": "$4.54",
+      "extraction_method": "Found price in HTML: $4.54"
+    },
+    {
+      "provider": "OVHcloud",
+      "name": "OVHcloud VPS Value",
+      "price": "$8.50",
+      "url": "https://www.ovhcloud.com/en/vps/",
+      "source_url": "https://www.ovhcloud.com/en/vps/",
+      "scraped_at": "2026-11-28T08:34:13.395647Z",
+      "extracted_price": "$8.50",
+      "extraction_method": "Found price in HTML: $8.50"
+    },
+    {
+      "provider": "OVHcloud",
+      "name": "OVHcloud VPS Value",
+      "price": "$12.32",
+      "url": "https://www.ovhcloud.com/en/vps/",
+      "source_url": "https://www.ovhcloud.com/en/vps/",
+      "scraped_at": "2026-11-28T08:34:13.395650Z",
+      "extracted_price": "$12.32",
+      "extraction_method": "Found price in HTML: $12.32"
     }
   ]
 }
