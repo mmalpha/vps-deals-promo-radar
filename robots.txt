@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vps-deals-promo-radar.pages.dev/sitemap.xml
+
+# This is an independent VPS deals directory
+# Data is sourced from official provider websites
+# No personal data is collected

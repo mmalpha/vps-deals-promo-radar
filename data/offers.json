@@ -1,0 +1,60 @@
+{
+  "generated_at": "2026-11-28T08:28:18.160375Z",
+  "offer_count": 6,
+  "offers": [
+    {
+      "provider": "Hetzner",
+      "name": "Hetzner Cloud VPS",
+      "price": "From €4.15/mo",
+      "url": "https://www.hetzner.com/cloud",
+      "source_url": "https://www.hetzner.com/cloud",
+      "scraped_at": "2026-11-28T08:28:08.520494Z",
+      "note": "Check official page for current pricing"
+    },
+    {
+      "provider": "DigitalOcean",
+      "name": "DigitalOcean Basic Droplet",
+      "price": "From $4/mo",
+      "url": "https://www.digitalocean.com/pricing/droplets",
+      "source_url": "https://www.digitalocean.com/pricing/droplets",
+      "scraped_at": "2026-11-28T08:28:10.649070Z",
+      "note": "Starting configuration"
+    },
+    {
+      "provider": "DigitalOcean",
+      "name": "DigitalOcean Premium Intel",
+      "price": "From $7/mo",
+      "url": "https://www.digitalocean.com/pricing/droplets",
+      "source_url": "https://www.digitalocean.com/pricing/droplets",
+      "scraped_at": "2026-11-28T08:28:10.649090Z",
+      "note": "Premium Intel CPU"
+    },
+    {
+      "provider": "Contabo",
+      "name": "Contabo VPS S",
+      "price": "From €5.99/mo",
+      "url": "https://contabo.com/en/vps/",
+      "source_url": "https://contabo.com/en/vps/",
+      "scraped_at": "2026-11-28T08:28:14.861728Z",
+      "note": "Budget VPS option"
+    },
+    {
+      "provider": "RackNerd",
+      "name": "RackNerd VPS",
+      "price": "From $10.18/year",
+      "url": "https://www.racknerd.com/",
+      "source_url": "https://www.racknerd.com/",
+      "scraped_at": "2026-11-28T08:28:16.053788Z",
+      "note": "Check website for current promotions"
+    },
+    {
+      "provider": "OVHcloud",
+      "name": "OVHcloud VPS Starter",
+      "price": "From $6/mo",
+      "url": "https://www.ovhcloud.com/en/vps/",
+      "source_url": "https://www.ovhcloud.com/en/vps/",
+      "scraped_at": "2026-11-28T08:28:17.160086Z",
+      "note": "Entry-level VPS"
+    }
+  ]
+}
