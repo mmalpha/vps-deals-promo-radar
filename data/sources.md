@@ -1,6 +1,6 @@
 # VPS Provider Sources
 
-Last updated: 2026-11-28T08:40:18.622509Z
+Last updated: 2026-11-28T08:49:13.440075Z
 
 ## Extraction Requirements
 
@@ -13,17 +13,15 @@ Per project policy, only emit offers when all three can be bound from same HTML 
 
 ## Successfully Scraped
 
-None. All providers require manual verification due to complex page structures.
-
+- **Contabo**: 3 offer(s) - Extracted from JSON-LD: Cloud VPS 4 at €5.5/month
+- **DigitalOcean**: 3 offer(s) - Extracted from pricing table: 512 MiB/1 vCPU at $4.00/mo
+- **Hetzner**: 20 offer(s) - Extracted from plan table: CX23 €5.99 per month excl. VAT
+- **OVHcloud**: 4 offer(s) - Extracted from plan listing: 2027 VPS-1 From $4.54/month
 
 ## Skipped Providers
 
-- **Contabo**: Could not extract VPS plan pricing with names and periods
-- **DigitalOcean**: Could not extract plan pricing with names and periods
-- **Hetzner**: Could not extract category pricing with plan names and periods
 - **Linode**: Failed to fetch page (likely HTTP 403 or connection error)
-- **OVHcloud**: Could not extract VPS plan pricing with names and periods
-- **RackNerd**: Could not extract plan pricing with names and periods
+- **RackNerd**: Cannot reliably bind plan names with prices and periods in same context
 - **Vultr**: Failed to fetch page (HTTP 403 or connection error)
 
 ## Provider Links (For Manual Verification)
