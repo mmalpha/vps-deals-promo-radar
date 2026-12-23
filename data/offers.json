@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T03:46:25.852250Z",
+  "generated_at": "2026-12-23T03:46:23.397260Z",
   "offer_count": 27,
   "offers": [
     {
@@ -8,7 +8,7 @@
       "price": "€5.99/month",
       "url": "https://www.hetzner.com/cloud/cost-optimized/",
       "source_url": "https://www.hetzner.com/cloud/cost-optimized/",
-      "scraped_at": "2026-12-22T03:46:14.515112Z",
+      "scraped_at": "2026-12-23T03:46:09.866498Z",
       "note": "Excl. VAT (currently not available)",
       "extracted_text": "CX23 €5.99 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CX23 €5.99 per month excl. VAT"
@@ -19,7 +19,7 @@
       "price": "€6.49/month",
       "url": "https://www.hetzner.com/cloud/cost-optimized/",
       "source_url": "https://www.hetzner.com/cloud/cost-optimized/",
-      "scraped_at": "2026-12-22T03:46:14.515336Z",
+      "scraped_at": "2026-12-23T03:46:09.866656Z",
       "note": "Excl. VAT (currently not available)",
       "extracted_text": "CAX11 €6.49 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CAX11 €6.49 per month excl. VAT"
@@ -30,7 +30,7 @@
       "price": "€8.99/month",
       "url": "https://www.hetzner.com/cloud/cost-optimized/",
       "source_url": "https://www.hetzner.com/cloud/cost-optimized/",
-      "scraped_at": "2026-12-22T03:46:14.515559Z",
+      "scraped_at": "2026-12-23T03:46:09.866779Z",
       "note": "Excl. VAT (currently not available)",
       "extracted_text": "CX33 €8.99 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CX33 €8.99 per month excl. VAT"
@@ -41,7 +41,7 @@
       "price": "€10.99/month",
       "url": "https://www.hetzner.com/cloud/cost-optimized/",
       "source_url": "https://www.hetzner.com/cloud/cost-optimized/",
-      "scraped_at": "2026-12-22T03:46:14.515750Z",
+      "scraped_at": "2026-12-23T03:46:09.866893Z",
       "note": "Excl. VAT (currently not available)",
       "extracted_text": "CAX21 €10.99 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CAX21 €10.99 per month excl. VAT"
@@ -52,7 +52,7 @@
       "price": "€16.49/month",
       "url": "https://www.hetzner.com/cloud/cost-optimized/",
       "source_url": "https://www.hetzner.com/cloud/cost-optimized/",
-      "scraped_at": "2026-12-22T03:46:14.515939Z",
+      "scraped_at": "2026-12-23T03:46:09.867021Z",
       "note": "Excl. VAT (currently not available)",
       "extracted_text": "CX43 €16.49 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CX43 €16.49 per month excl. VAT"
@@ -63,7 +63,7 @@
       "price": "€21.49/month",
       "url": "https://www.hetzner.com/cloud/cost-optimized/",
       "source_url": "https://www.hetzner.com/cloud/cost-optimized/",
-      "scraped_at": "2026-12-22T03:46:14.516129Z",
+      "scraped_at": "2026-12-23T03:46:09.867140Z",
       "note": "Excl. VAT (currently not available)",
       "extracted_text": "CAX31 €21.49 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CAX31 €21.49 per month excl. VAT"
@@ -74,7 +74,7 @@
       "price": "€29.99/month",
       "url": "https://www.hetzner.com/cloud/cost-optimized/",
       "source_url": "https://www.hetzner.com/cloud/cost-optimized/",
-      "scraped_at": "2026-12-22T03:46:14.516317Z",
+      "scraped_at": "2026-12-23T03:46:09.867262Z",
       "note": "Excl. VAT (currently not available)",
       "extracted_text": "CX53 €29.99 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CX53 €29.99 per month excl. VAT"
@@ -85,7 +85,7 @@
       "price": "€41.49/month",
       "url": "https://www.hetzner.com/cloud/cost-optimized/",
       "source_url": "https://www.hetzner.com/cloud/cost-optimized/",
-      "scraped_at": "2026-12-22T03:46:14.516524Z",
+      "scraped_at": "2026-12-23T03:46:09.867383Z",
       "note": "Excl. VAT (currently not available)",
       "extracted_text": "CAX41 €41.49 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CAX41 €41.49 per month excl. VAT"
@@ -96,7 +96,7 @@
       "price": "€5.49/month",
       "url": "https://www.hetzner.com/cloud/regular-performance/",
       "source_url": "https://www.hetzner.com/cloud/regular-performance/",
-      "scraped_at": "2026-12-22T03:46:15.201231Z",
+      "scraped_at": "2026-12-23T03:46:11.530109Z",
       "note": "Excl. VAT",
       "extracted_text": "CPX02 €5.49 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CPX02 €5.49 per month excl. VAT"
@@ -107,7 +107,7 @@
       "price": "€9.99/month",
       "url": "https://www.hetzner.com/cloud/regular-performance/",
       "source_url": "https://www.hetzner.com/cloud/regular-performance/",
-      "scraped_at": "2026-12-22T03:46:15.201560Z",
+      "scraped_at": "2026-12-23T03:46:11.530286Z",
       "note": "Excl. VAT",
       "extracted_text": "CPX12 €9.99 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CPX12 €9.99 per month excl. VAT"
@@ -118,7 +118,7 @@
       "price": "€16.99/month",
       "url": "https://www.hetzner.com/cloud/regular-performance/",
       "source_url": "https://www.hetzner.com/cloud/regular-performance/",
-      "scraped_at": "2026-12-22T03:46:15.201818Z",
+      "scraped_at": "2026-12-23T03:46:11.530448Z",
       "note": "Excl. VAT",
       "extracted_text": "CPX22 €16.99 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CPX22 €16.99 per month excl. VAT"
@@ -129,7 +129,7 @@
       "price": "€30.49/month",
       "url": "https://www.hetzner.com/cloud/regular-performance/",
       "source_url": "https://www.hetzner.com/cloud/regular-performance/",
-      "scraped_at": "2026-12-22T03:46:15.202067Z",
+      "scraped_at": "2026-12-23T03:46:11.530605Z",
       "note": "Excl. VAT",
       "extracted_text": "CPX32 €30.49 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CPX32 €30.49 per month excl. VAT"
@@ -140,7 +140,7 @@
       "price": "€59.49/month",
       "url": "https://www.hetzner.com/cloud/regular-performance/",
       "source_url": "https://www.hetzner.com/cloud/regular-performance/",
-      "scraped_at": "2026-12-22T03:46:15.202314Z",
+      "scraped_at": "2026-12-23T03:46:11.530754Z",
       "note": "Excl. VAT",
       "extracted_text": "CPX42 €59.49 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CPX42 €59.49 per month excl. VAT"
@@ -151,7 +151,7 @@
       "price": "€85.49/month",
       "url": "https://www.hetzner.com/cloud/regular-performance/",
       "source_url": "https://www.hetzner.com/cloud/regular-performance/",
-      "scraped_at": "2026-12-22T03:46:15.202591Z",
+      "scraped_at": "2026-12-23T03:46:11.530918Z",
       "note": "Excl. VAT",
       "extracted_text": "CPX52 €85.49 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CPX52 €85.49 per month excl. VAT"
@@ -162,7 +162,7 @@
       "price": "€110.99/month",
       "url": "https://www.hetzner.com/cloud/regular-performance/",
       "source_url": "https://www.hetzner.com/cloud/regular-performance/",
-      "scraped_at": "2026-12-22T03:46:15.202840Z",
+      "scraped_at": "2026-12-23T03:46:11.531090Z",
       "note": "Excl. VAT",
       "extracted_text": "CPX62 €110.99 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CPX62 €110.99 per month excl. VAT"
@@ -173,7 +173,7 @@
       "price": "€17.99/month",
       "url": "https://www.hetzner.com/cloud/regular-performance/",
       "source_url": "https://www.hetzner.com/cloud/regular-performance/",
-      "scraped_at": "2026-12-22T03:46:15.203091Z",
+      "scraped_at": "2026-12-23T03:46:11.531242Z",
       "note": "Excl. VAT",
       "extracted_text": "CPX11 €17.99 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CPX11 €17.99 per month excl. VAT"
@@ -184,7 +184,7 @@
       "price": "€32.49/month",
       "url": "https://www.hetzner.com/cloud/regular-performance/",
       "source_url": "https://www.hetzner.com/cloud/regular-performance/",
-      "scraped_at": "2026-12-22T03:46:15.203308Z",
+      "scraped_at": "2026-12-23T03:46:11.531372Z",
       "note": "Excl. VAT",
       "extracted_text": "CPX21 €32.49 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CPX21 €32.49 per month excl. VAT"
@@ -195,7 +195,7 @@
       "price": "€62.99/month",
       "url": "https://www.hetzner.com/cloud/regular-performance/",
       "source_url": "https://www.hetzner.com/cloud/regular-performance/",
-      "scraped_at": "2026-12-22T03:46:15.203548Z",
+      "scraped_at": "2026-12-23T03:46:11.531504Z",
       "note": "Excl. VAT",
       "extracted_text": "CPX31 €62.99 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CPX31 €62.99 per month excl. VAT"
@@ -206,7 +206,7 @@
       "price": "€120.99/month",
       "url": "https://www.hetzner.com/cloud/regular-performance/",
       "source_url": "https://www.hetzner.com/cloud/regular-performance/",
-      "scraped_at": "2026-12-22T03:46:15.203768Z",
+      "scraped_at": "2026-12-23T03:46:11.531641Z",
       "note": "Excl. VAT",
       "extracted_text": "CPX41 €120.99 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CPX41 €120.99 per month excl. VAT"
@@ -217,7 +217,7 @@
       "price": "€238.49/month",
       "url": "https://www.hetzner.com/cloud/regular-performance/",
       "source_url": "https://www.hetzner.com/cloud/regular-performance/",
-      "scraped_at": "2026-12-22T03:46:15.203986Z",
+      "scraped_at": "2026-12-23T03:46:11.531774Z",
       "note": "Excl. VAT",
       "extracted_text": "CPX51 €238.49 per month, excl. VAT",
       "extraction_method": "Extracted from plan table: CPX51 €238.49 per month excl. VAT"
@@ -228,7 +228,7 @@
       "price": "$4.00/mo",
       "url": "https://www.digitalocean.com/pricing/droplets",
       "source_url": "https://www.digitalocean.com/pricing/droplets",
-      "scraped_at": "2026-12-22T03:46:17.399883Z",
+      "scraped_at": "2026-12-23T03:46:13.685135Z",
       "extracted_text": "512 MiB 1 vCPU $4.00/mo",
       "extraction_method": "Extracted from pricing table: 512 MiB/1 vCPU at $4.00/mo"
     },
@@ -238,7 +238,7 @@
       "price": "$6.00/mo",
       "url": "https://www.digitalocean.com/pricing/droplets",
       "source_url": "https://www.digitalocean.com/pricing/droplets",
-      "scraped_at": "2026-12-22T03:46:17.399910Z",
+      "scraped_at": "2026-12-23T03:46:13.685161Z",
       "extracted_text": "1 GiB 1 vCPU $6.00/mo",
       "extraction_method": "Extracted from pricing table: 1 GiB/1 vCPU at $6.00/mo"
     },
@@ -248,7 +248,7 @@
       "price": "$12.00/mo",
       "url": "https://www.digitalocean.com/pricing/droplets",
       "source_url": "https://www.digitalocean.com/pricing/droplets",
-      "scraped_at": "2026-12-22T03:46:17.399922Z",
+      "scraped_at": "2026-12-23T03:46:13.685169Z",
       "extracted_text": "2 GiB 1 vCPU $12.00/mo",
       "extraction_method": "Extracted from pricing table: 2 GiB/1 vCPU at $12.00/mo"
     },
@@ -258,7 +258,7 @@
       "price": "$4.54/month",
       "url": "https://www.ovhcloud.com/en/vps/",
       "source_url": "https://www.ovhcloud.com/en/vps/",
-      "scraped_at": "2026-12-22T03:46:24.850324Z",
+      "scraped_at": "2026-12-23T03:46:22.396051Z",
       "extracted_text": "2027 VPS-1 From $4.54/month",
       "extraction_method": "Extracted from plan listing: 2027 VPS-1 From $4.54/month"
     },
@@ -268,7 +268,7 @@
       "price": "$8.50/month",
       "url": "https://www.ovhcloud.com/en/vps/",
       "source_url": "https://www.ovhcloud.com/en/vps/",
-      "scraped_at": "2026-12-22T03:46:24.850857Z",
+      "scraped_at": "2026-12-23T03:46:22.396326Z",
       "extracted_text": "2027 VPS-2 From $8.50/month",
       "extraction_method": "Extracted from plan listing: 2027 VPS-2 From $8.50/month"
     },
@@ -278,7 +278,7 @@
       "price": "$12.32/month",
       "url": "https://www.ovhcloud.com/en/vps/",
       "source_url": "https://www.ovhcloud.com/en/vps/",
-      "scraped_at": "2026-12-22T03:46:24.851349Z",
+      "scraped_at": "2026-12-23T03:46:22.396566Z",
       "extracted_text": "2027 VPS-3 From $12.32/month",
       "extraction_method": "Extracted from plan listing: 2027 VPS-3 From $12.32/month"
     },
@@ -288,7 +288,7 @@
       "price": "$23.37/month",
       "url": "https://www.ovhcloud.com/en/vps/",
       "source_url": "https://www.ovhcloud.com/en/vps/",
-      "scraped_at": "2026-12-22T03:46:24.851850Z",
+      "scraped_at": "2026-12-23T03:46:22.396800Z",
       "extracted_text": "2027 VPS-4 From $23.37/month",
       "extraction_method": "Extracted from plan listing: 2027 VPS-4 From $23.37/month"
     }
