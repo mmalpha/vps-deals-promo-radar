@@ -1,6 +1,6 @@
 # VPS Provider Sources
 
-Last updated: 2026-12-26T03:40:27.802982Z
+Last updated: 2026-12-27T03:45:37.217981Z
 
 ## Extraction Requirements
 
@@ -19,7 +19,7 @@ Per project policy, only emit offers when all three can be bound from same HTML 
 
 ## Skipped Providers
 
-- **Contabo**: Failed to fetch page
+- **Contabo**: Could not extract Cloud VPS plan pricing from visible cards
 - **Linode**: Failed to fetch page (likely HTTP 403 or connection error)
 - **RackNerd**: Cannot reliably bind plan names with prices and periods in same context
 - **Vultr**: Failed to fetch page (HTTP 403 or connection error)
