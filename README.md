@@ -142,9 +142,13 @@ The `.github/workflows/update.yml` workflow:
 
 - Runs daily at 3:00 AM UTC (off-peak hours)
 - Executes `scraper.py` to fetch latest deals
+- Retries a failed provider fetch once, then records the HTTP status or error
 - Commits updated `data/offers.json` and `data/sources.md` back to the main branch
+- Fails the run when an expected priced provider contributes no current offers
+- Does not keep a previous stale price when the current scrape fails
 - Does NOT commit `site/` (Cloudflare Pages builds it)
 - Prevents infinite loops (only commits data files, not workflow changes)
+- Does not bypass provider blocking if a site refuses the GitHub Actions request
 
 **Permissions:** The workflow has `contents: write` to commit data updates.
 

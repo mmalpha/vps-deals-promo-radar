@@ -31,15 +31,18 @@ jobs:
           fi
       
       - name: Run scraper
+        id: scrape
+        continue-on-error: true
         run: python scraper.py
       
       - name: Check for changes
         id: changes
+        if: always()
         run: |
           git diff --quiet data/offers.json data/sources.md || echo "changed=true" >> $GITHUB_OUTPUT
       
       - name: Commit and push if changed
-        if: steps.changes.outputs.changed == 'true'
+        if: always() && steps.changes.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -48,5 +51,11 @@ jobs:
           git push
       
       - name: No changes detected
-        if: steps.changes.outputs.changed != 'true'
+        if: always() && steps.changes.outputs.changed != 'true'
         run: echo "No changes in deals data, skipping commit"
+
+      - name: Fail if expected providers yielded no prices
+        if: always() && steps.scrape.outcome == 'failure'
+        run: |
+          echo "One or more expected providers yielded no prices. See data/sources.md."
+          exit 1
