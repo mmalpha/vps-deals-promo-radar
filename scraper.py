@@ -7,6 +7,8 @@ Only emits prices that are actually extracted from the page content.
 """
 
 import json
+import os
+import sys
 import urllib.request
 import urllib.error
 import re
@@ -15,6 +17,21 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import List, Dict, Optional, Tuple
+
+USER_AGENT = 'Mozilla/5.0 (compatible; VPSDealsBot/1.0; +https://github.com/mmalpha/vps-deals-promo-radar)'
+FETCH_ATTEMPTS = 2  # initial request plus one retry
+FETCH_RETRY_DELAY_SECONDS = 2
+
+# Providers whose official pages are expected to yield bindable monthly prices.
+# RackNerd is omitted on purpose: its page cannot bind plan name, price, and period.
+EXPECTED_PRICED_PROVIDERS = (
+    'Hetzner',
+    'Vultr',
+    'DigitalOcean',
+    'Linode',
+    'Contabo',
+    'OVHcloud',
+)
 
 
 class PriceExtractor(HTMLParser):
@@ -66,23 +83,41 @@ def extract_prices_from_text(text: str, currency: str = r'[\$€£]') -> List[Tu
 # Removed filter_reasonable_prices - no hourly-to-monthly conversion per user requirement
 
 
-def fetch_url(url: str, timeout: int = 10) -> Optional[str]:
-    """Fetch URL content with proper user agent."""
-    try:
-        headers = {
-            'User-Agent': 'Mozilla/5.0 (compatible; VPSDealsBot/1.0; +https://github.com/mmalpha/vps-deals-promo-radar)'
-        }
-        req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=timeout) as response:
-            return response.read().decode('utf-8', errors='ignore')
-    except Exception as e:
-        print(f"Failed to fetch {url}: {e}")
-        return None
+def format_fetch_error(url: str, exc: Exception) -> str:
+    """Return a short fetch error that includes HTTP status when available."""
+    if isinstance(exc, urllib.error.HTTPError):
+        reason = exc.reason or 'HTTP error'
+        return f"HTTP {exc.code} {reason} for {url}"
+    if isinstance(exc, urllib.error.URLError):
+        return f"URL error for {url}: {exc.reason}"
+    return f"{type(exc).__name__} for {url}: {exc}"
+
+
+def fetch_url(url: str, timeout: int = 10) -> Tuple[Optional[str], Optional[str]]:
+    """
+    Fetch URL content with the project user agent.
+    Retries once after a failure. Does not change identity or bypass blocking.
+    Returns (html, error). error is None on success.
+    """
+    last_error = None
+    for attempt in range(1, FETCH_ATTEMPTS + 1):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+            with urllib.request.urlopen(req, timeout=timeout) as response:
+                html = response.read().decode('utf-8', errors='ignore')
+                return html, None
+        except Exception as e:
+            last_error = format_fetch_error(url, e)
+            print(f"Failed to fetch {url} (attempt {attempt}/{FETCH_ATTEMPTS}): {last_error}")
+            if attempt < FETCH_ATTEMPTS:
+                time.sleep(FETCH_RETRY_DELAY_SECONDS)
+    return None, last_error
 
 
 def scrape_hetzner() -> tuple[List[Dict], Optional[str]]:
     """Scrape Hetzner Cloud pricing pages."""
     deals = []
+    fetch_errors = []
     
     # Use official plan table URLs (not marketing overview)
     plan_urls = [
@@ -91,8 +126,9 @@ def scrape_hetzner() -> tuple[List[Dict], Optional[str]]:
     ]
     
     for url, category in plan_urls:
-        html = fetch_url(url)
+        html, fetch_error = fetch_url(url)
         if not html:
+            fetch_errors.append(fetch_error or f"Failed to fetch {url}")
             continue
         
         # Pattern: "CX23 ... from /month € 5.99 per month, excl. VAT"
@@ -131,6 +167,13 @@ def scrape_hetzner() -> tuple[List[Dict], Optional[str]]:
             })
     
     if not deals:
+        if fetch_errors and len(fetch_errors) == len(plan_urls):
+            return [], '; '.join(fetch_errors)
+        if fetch_errors:
+            return [], (
+                "Could not extract plan pricing from official plan tables; "
+                + '; '.join(fetch_errors)
+            )
         return [], "Could not extract plan pricing from official plan tables"
     
     return deals, None
@@ -139,9 +182,9 @@ def scrape_hetzner() -> tuple[List[Dict], Optional[str]]:
 def scrape_vultr() -> tuple[List[Dict], Optional[str]]:
     """Scrape Vultr pricing page."""
     url = "https://www.vultr.com/pricing/"
-    html = fetch_url(url)
+    html, fetch_error = fetch_url(url)
     if not html:
-        return [], "Failed to fetch page (HTTP 403 or connection error)"
+        return [], fetch_error or "Failed to fetch page"
     
     deals = []
     
@@ -175,9 +218,9 @@ def scrape_vultr() -> tuple[List[Dict], Optional[str]]:
 def scrape_digitalocean() -> tuple[List[Dict], Optional[str]]:
     """Scrape DigitalOcean pricing page."""
     url = "https://www.digitalocean.com/pricing/droplets"
-    html = fetch_url(url)
+    html, fetch_error = fetch_url(url)
     if not html:
-        return [], "Failed to fetch page"
+        return [], fetch_error or "Failed to fetch page"
     
     deals = []
     
@@ -237,9 +280,9 @@ def scrape_digitalocean() -> tuple[List[Dict], Optional[str]]:
 def scrape_linode() -> tuple[List[Dict], Optional[str]]:
     """Scrape Linode/Akamai pricing page."""
     url = "https://www.linode.com/pricing/"
-    html = fetch_url(url)
+    html, fetch_error = fetch_url(url)
     if not html:
-        return [], "Failed to fetch page (likely HTTP 403 or connection error)"
+        return [], fetch_error or "Failed to fetch page"
     
     deals = []
     
@@ -270,75 +313,107 @@ def scrape_linode() -> tuple[List[Dict], Optional[str]]:
     return deals, None
 
 
-def scrape_contabo() -> tuple[List[Dict], Optional[str]]:
-    """Scrape Contabo VPS pricing."""
-    url = "https://contabo.com/en/vps/"
-    html = fetch_url(url)
-    if not html:
-        return [], "Failed to fetch page"
-    
+def normalize_written_price(raw: str) -> Optional[Tuple[str, str]]:
+    """
+    Normalize a price actually written on the page.
+    Accepts €6.40, $7.70, £6.30, 6,40 € and similar.
+    Returns (currency_symbol, amount_with_dot) or None.
+    """
+    if not raw:
+        return None
+    text = raw.replace('\xa0', ' ').strip()
+    match = re.fullmatch(
+        r'(?:(?P<sym_before>[€$£])\s*(?P<amt_before>\d+(?:[.,]\d{1,2})?)|'
+        r'(?P<amt_after>\d+(?:[.,]\d{1,2})?)\s*(?P<sym_after>[€$£]))',
+        text,
+    )
+    if not match:
+        return None
+    symbol = match.group('sym_before') or match.group('sym_after')
+    amount = (match.group('amt_before') or match.group('amt_after')).replace(',', '.')
+    if '.' not in amount:
+        amount = f'{amount}.00'
+    elif len(amount.split('.', 1)[1]) == 1:
+        amount = f'{amount}0'
+    return symbol, amount
+
+
+def extract_contabo_offers_from_html(html: str, url: str) -> List[Dict]:
+    """
+    Bind each Cloud VPS plan name to the including-VAT monthly price on that same card.
+    The current Contabo cards write the plan name first, then the including-VAT price
+    in .previous-price, then the monthly period, then the Including VAT label.
+    Cards that cannot bind all three from the same context are omitted.
+    """
     deals = []
-    
-    # Visible cards show: "€5.50 € 4 40 € / month Including VAT Excluding VAT for the first 24 months ... Cloud VPS 6"
-    # NOTE: Price appears BEFORE the NEXT plan's name in HTML, so €5.50 before "Cloud VPS 6" is for Cloud VPS 4
-    # €5.50 and €4.40 are incl/excl VAT (€4.40 × 1.25 = €5.50)
-    # Emit one EUR offer per plan with incl. VAT
-    
-    # Clean HTML for text extraction
-    cleaned = re.sub(r'<[^>]+>', ' ', html)
-    cleaned = re.sub(r'\s+', ' ', cleaned)
-    
-    # Pattern: €X.XX € Y Z € / month ... Including VAT ... Cloud VPS N
-    # The price is for the plan BEFORE the found VPS name
-    pattern = r'€\s*(\d+\.\d{2})\s+€\s+\d+\s+\d+\s+€\s+/\s*month\s+[^C]*Including VAT[^C]*Cloud VPS (\d+)'
-    matches = re.findall(pattern, cleaned)
-    
-    # Map: price appears before NEXT plan name, so calculate actual plan
-    # €5.50 before "VPS 6" → €5.50 is for VPS 4
-    plan_mapping = {
-        '6': ('4', '5.50'),
-        '8': ('6', '7.50'),
-        '12': ('8', '14.00'),
-        '16': ('12', '25.00'),
-        '18': ('16', '37.00')
-    }
-    
-    # Also add VPS 18 manually (it's the last one, no following plan name)
-    # Look for €49.00 pattern
-    if '€49.00' in cleaned or '€ 49.00' in cleaned:
+    seen_plans = set()
+    headings = list(re.finditer(r'<h2[^>]*>\s*(Cloud VPS \d+)\s*</h2>', html, re.IGNORECASE))
+
+    for index, heading in enumerate(headings):
+        plan_name = re.sub(r'\s+', ' ', heading.group(1)).strip()
+        if plan_name in seen_plans:
+            continue
+
+        start = heading.start()
+        end = headings[index + 1].start() if index + 1 < len(headings) else min(len(html), start + 20000)
+        card_html = html[start:end]
+
+        if not re.search(r'/\s*month', card_html, re.IGNORECASE):
+            continue
+        if 'Including VAT' not in card_html:
+            continue
+
+        previous_price = re.search(
+            r'class="previous-price">\s*([^<]+?)\s*<',
+            card_html,
+            re.IGNORECASE,
+        )
+        if not previous_price:
+            continue
+
+        normalized = normalize_written_price(previous_price.group(1))
+        if not normalized:
+            continue
+        symbol, amount = normalized
+        price_text = f'{symbol}{amount}'
+
+        # Confirm the same written amount is present on this card, not inferred.
+        card_text = re.sub(r'<style[\s\S]*?</style>', ' ', card_html, flags=re.IGNORECASE)
+        card_text = re.sub(r'<[^>]+>', ' ', card_text)
+        card_text = card_text.replace('\xa0', ' ')
+        amount_variants = {amount, amount.replace('.', ',')}
+        if not any(variant in card_text for variant in amount_variants):
+            continue
+
+        seen_plans.add(plan_name)
         deals.append({
             'provider': 'Contabo',
-            'name': 'Contabo Cloud VPS 18',
-            'price': '€49.00/month',
+            'name': f'Contabo {plan_name}',
+            'price': f'{price_text}/month',
             'url': url,
             'source_url': url,
             'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
             'note': 'Including VAT for the first 24 months',
-            'extracted_text': 'Cloud VPS 18 €49.00/month Including VAT',
-            'extraction_method': 'Extracted from visible card: Cloud VPS 18 €49.00/month Including VAT'
+            'extracted_text': f'{plan_name} {price_text}/month Including VAT',
+            'extraction_method': (
+                f'Extracted from plan card: {plan_name} {price_text}/month Including VAT'
+            ),
         })
-    
-    for price_str, next_vps_num in matches:
-        if next_vps_num in plan_mapping:
-            actual_vps_num, expected_price = plan_mapping[next_vps_num]
-            
-            # Verify price matches expected
-            if price_str == expected_price:
-                deals.append({
-                    'provider': 'Contabo',
-                    'name': f'Contabo Cloud VPS {actual_vps_num}',
-                    'price': f'€{price_str}/month',
-                    'url': url,
-                    'source_url': url,
-                    'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-                    'note': 'Including VAT for the first 24 months',
-                    'extracted_text': f'Cloud VPS {actual_vps_num} €{price_str}/month Including VAT',
-                    'extraction_method': f'Extracted from visible card: Cloud VPS {actual_vps_num} €{price_str}/month Including VAT'
-                })
-    
+
+    return deals
+
+
+def scrape_contabo() -> tuple[List[Dict], Optional[str]]:
+    """Scrape Contabo VPS pricing from each plan card."""
+    url = "https://contabo.com/en/vps/"
+    html, fetch_error = fetch_url(url)
+    if not html:
+        return [], fetch_error or "Failed to fetch page"
+
+    deals = extract_contabo_offers_from_html(html, url)
     if not deals:
-        return [], "Could not extract Cloud VPS plan pricing from visible cards"
-    
+        return [], "Could not bind Cloud VPS plan name, including-VAT price, and monthly period on the same card"
+
     return deals, None
 
 
@@ -353,9 +428,9 @@ def scrape_racknerd() -> tuple[List[Dict], Optional[str]]:
 def scrape_ovh() -> tuple[List[Dict], Optional[str]]:
     """Scrape OVHcloud VPS pricing."""
     url = "https://www.ovhcloud.com/en/vps/"
-    html = fetch_url(url)
+    html, fetch_error = fetch_url(url)
     if not html:
-        return [], "Failed to fetch page"
+        return [], fetch_error or "Failed to fetch page"
     
     deals = []
     
@@ -441,7 +516,7 @@ def get_provider_links() -> List[Dict]:
         {
             'provider': 'Contabo',
             'url': 'https://contabo.com/en/vps/',
-            'note': 'Visit official page for current pricing. Plans: VPS S, VPS M, VPS L, VPS XL'
+            'note': 'Visit official page for current pricing. Plans: Cloud VPS 4, Cloud VPS 6, Cloud VPS 8, Cloud VPS 12, Cloud VPS 16, Cloud VPS 18'
         },
         {
             'provider': 'RackNerd',
@@ -492,6 +567,22 @@ def scrape_all_providers() -> tuple[List[Dict], Dict[str, str]]:
             print(f"  Error: {e}")
     
     return all_offers, skip_log
+
+
+def missing_expected_providers(offers: List[Dict], skip_log: Dict[str, str]) -> List[Tuple[str, str]]:
+    """Return expected priced providers that contributed no current offers."""
+    scraped = {offer['provider'] for offer in offers}
+    missing = []
+    for provider in EXPECTED_PRICED_PROVIDERS:
+        if provider not in scraped:
+            missing.append((provider, skip_log.get(provider, 'No offers found')))
+    return missing
+
+
+def emit_github_annotation(level: str, message: str) -> None:
+    """Emit a GitHub Actions annotation when running in Actions."""
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        print(f'::{level}::{message}')
 
 
 def main():
@@ -563,10 +654,33 @@ def main():
         for link in provider_links:
             f.write(f"- **{link['provider']}**: {link['url']}\n")
             f.write(f"  - {link['note']}\n")
+
+        missing = missing_expected_providers(offers, skip_log)
+        f.write("\n## Expected Providers Missing Prices\n\n")
+        if missing:
+            f.write(
+                "These providers are expected to contribute bindable monthly prices. "
+                "The current scrape did not keep any previous stale price for them.\n\n"
+            )
+            for provider, reason in missing:
+                f.write(f"- **{provider}**: {reason}\n")
+        else:
+            f.write("None. Every expected priced provider contributed at least one current offer.\n")
     
     print(f"✓ Saved source log to {skip_file}")
     print(f"\nTotal priced offers scraped: {len(offers)}")
     print(f"Provider links for manual verification: {len(provider_links)}")
+
+    missing = missing_expected_providers(offers, skip_log)
+    if missing:
+        print("\nExpected providers missing prices:")
+        for provider, reason in missing:
+            message = f"{provider} yielded no prices: {reason}"
+            print(f"  - {message}")
+            emit_github_annotation('error', message)
+        print("Done with missing expected providers.")
+        sys.exit(1)
+
     print("Done!")
 
 
