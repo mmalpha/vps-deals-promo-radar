@@ -1,6 +1,6 @@
 # VPS Provider Sources
 
-Last updated: 2026-12-29T04:58:09.168206Z
+Last updated: 2026-12-30T10:28:34.554209Z
 
 ## Extraction Requirements
 
@@ -19,10 +19,10 @@ Per project policy, only emit offers when all three can be bound from same HTML 
 
 ## Skipped Providers
 
-- **Contabo**: Could not extract Cloud VPS plan pricing from visible cards
-- **Linode**: Failed to fetch page (likely HTTP 403 or connection error)
+- **Contabo**: HTTP 403 Forbidden for https://contabo.com/en/vps/
+- **Linode**: HTTP 403 Forbidden for https://www.linode.com/pricing/
 - **RackNerd**: Cannot reliably bind plan names with prices and periods in same context
-- **Vultr**: Failed to fetch page (HTTP 403 or connection error)
+- **Vultr**: HTTP 403 Forbidden for https://www.vultr.com/pricing/
 
 ## Provider Links (For Manual Verification)
 
@@ -35,8 +35,16 @@ Per project policy, only emit offers when all three can be bound from same HTML 
 - **Linode**: https://www.linode.com/pricing/
   - Visit official page for current pricing. Plans: Shared CPU, Dedicated CPU, High Memory
 - **Contabo**: https://contabo.com/en/vps/
-  - Visit official page for current pricing. Plans: VPS S, VPS M, VPS L, VPS XL
+  - Visit official page for current pricing. Plans: Cloud VPS 4, Cloud VPS 6, Cloud VPS 8, Cloud VPS 12, Cloud VPS 16, Cloud VPS 18
 - **RackNerd**: https://www.racknerd.com/
   - Visit official page for current promotions and pricing
 - **OVHcloud**: https://www.ovhcloud.com/en/vps/
   - Visit official page for current pricing. Plans: Starter, Essential, Comfort, Elite
+
+## Expected Providers Missing Prices
+
+These providers are expected to contribute bindable monthly prices. The current scrape did not keep any previous stale price for them.
+
+- **Vultr**: HTTP 403 Forbidden for https://www.vultr.com/pricing/
+- **Linode**: HTTP 403 Forbidden for https://www.linode.com/pricing/
+- **Contabo**: HTTP 403 Forbidden for https://contabo.com/en/vps/
