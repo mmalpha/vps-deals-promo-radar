@@ -338,12 +338,87 @@ def normalize_written_price(raw: str) -> Optional[Tuple[str, str]]:
     return symbol, amount
 
 
+def _html_attrs_are_hidden(attrs: str) -> bool:
+    """Return True when an element is marked hidden in class or inline style."""
+    class_match = re.search(r'class="([^"]*)"', attrs, re.IGNORECASE)
+    classes = class_match.group(1).split() if class_match else []
+    if 'hidden' in classes:
+        return True
+    return bool(re.search(r'display\s*:\s*none', attrs, re.IGNORECASE))
+
+
+def contabo_visible_vat_label(card_html: str) -> Optional[str]:
+    """
+    Return a VAT label only when exactly one of Including VAT / Excluding VAT
+    is present on the card without being hidden. Hidden SSR labels are not
+    treated as verified VAT status.
+    """
+    visible = []
+    for class_name, label in (
+        ('incl-vat-text', 'Including VAT'),
+        ('excl-vat-text', 'Excluding VAT'),
+    ):
+        match = re.search(
+            rf'<span([^>]*\b{class_name}\b[^>]*)>',
+            card_html,
+            re.IGNORECASE,
+        )
+        if match and not _html_attrs_are_hidden(match.group(1)):
+            visible.append(label)
+    if len(visible) == 1:
+        return visible[0]
+    return None
+
+
+def extract_contabo_current_monthly_price(card_html: str) -> Optional[str]:
+    """
+    Bind the current monthly price from .price-wrapper on one plan card.
+    The live card splits the amount across .currency-symbol, .pre-decimal-col,
+    and .decimal, next to / month. .previous-price is the crossed-out original
+    and is ignored. Returns a normalized price such as €5.76, or None.
+    """
+    wrapper = re.search(
+        r'class="[^"]*\bprice-wrapper\b[^"]*"[\s\S]*?(?:class="[^"]*\bnet-price-wrapper\b|$)',
+        card_html,
+        re.IGNORECASE,
+    )
+    if not wrapper:
+        return None
+    wrapper_html = wrapper.group(0)
+
+    if not re.search(r'/\s*month', wrapper_html, re.IGNORECASE):
+        return None
+
+    currency = re.search(
+        r'class="currency-symbol">\s*([€$£])\s*<',
+        wrapper_html,
+        re.IGNORECASE,
+    )
+    whole = re.search(
+        r'class="pre-decimal-col">\s*(\d+)\s*<',
+        wrapper_html,
+        re.IGNORECASE,
+    )
+    fraction = re.search(
+        r'class="decimal">\s*(\d{1,2})\s*<',
+        wrapper_html,
+        re.IGNORECASE,
+    )
+    if not currency or not whole or not fraction:
+        return None
+
+    amount = f"{whole.group(1)}.{fraction.group(1).zfill(2)}"
+    return f'{currency.group(1)}{amount}'
+
+
 def extract_contabo_offers_from_html(html: str, url: str) -> List[Dict]:
     """
-    Bind each Cloud VPS plan name to the including-VAT monthly price on that same card.
-    The current Contabo cards write the plan name first, then the including-VAT price
-    in .previous-price, then the monthly period, then the Including VAT label.
-    Cards that cannot bind all three from the same context are omitted.
+    Bind each Cloud VPS plan name to the current monthly price on that same card.
+    The current Contabo cards write the plan name first, then the crossed-out
+    .previous-price, then the current price inside .price-wrapper, then / month.
+    Cards that cannot bind plan name, current price, and monthly period from the
+    same context are omitted. VAT is labeled only when a card shows one visible
+    Including VAT or Excluding VAT marker.
     """
     deals = []
     seen_plans = set()
@@ -358,47 +433,37 @@ def extract_contabo_offers_from_html(html: str, url: str) -> List[Dict]:
         end = headings[index + 1].start() if index + 1 < len(headings) else min(len(html), start + 20000)
         card_html = html[start:end]
 
-        if not re.search(r'/\s*month', card_html, re.IGNORECASE):
-            continue
-        if 'Including VAT' not in card_html:
-            continue
-
-        previous_price = re.search(
-            r'class="previous-price">\s*([^<]+?)\s*<',
-            card_html,
-            re.IGNORECASE,
-        )
-        if not previous_price:
+        price_text = extract_contabo_current_monthly_price(card_html)
+        if not price_text:
             continue
 
-        normalized = normalize_written_price(previous_price.group(1))
-        if not normalized:
-            continue
-        symbol, amount = normalized
-        price_text = f'{symbol}{amount}'
-
-        # Confirm the same written amount is present on this card, not inferred.
-        card_text = re.sub(r'<style[\s\S]*?</style>', ' ', card_html, flags=re.IGNORECASE)
-        card_text = re.sub(r'<[^>]+>', ' ', card_text)
-        card_text = card_text.replace('\xa0', ' ')
-        amount_variants = {amount, amount.replace('.', ',')}
-        if not any(variant in card_text for variant in amount_variants):
-            continue
+        vat_label = contabo_visible_vat_label(card_html)
+        has_intro_term = bool(re.search(r'for the first 24 months', card_html, re.IGNORECASE))
+        note_parts = []
+        if vat_label:
+            note_parts.append(vat_label)
+        if has_intro_term:
+            note_parts.append('for the first 24 months')
+        extracted_text = f'{plan_name} {price_text}/month'
+        extraction_method = f'Extracted from plan card: {plan_name} {price_text}/month'
+        if vat_label:
+            extracted_text = f'{extracted_text} {vat_label}'
+            extraction_method = f'{extraction_method} {vat_label}'
 
         seen_plans.add(plan_name)
-        deals.append({
+        deal = {
             'provider': 'Contabo',
             'name': f'Contabo {plan_name}',
             'price': f'{price_text}/month',
             'url': url,
             'source_url': url,
             'scraped_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-            'note': 'Including VAT for the first 24 months',
-            'extracted_text': f'{plan_name} {price_text}/month Including VAT',
-            'extraction_method': (
-                f'Extracted from plan card: {plan_name} {price_text}/month Including VAT'
-            ),
-        })
+            'extracted_text': extracted_text,
+            'extraction_method': extraction_method,
+        }
+        if note_parts:
+            deal['note'] = ' '.join(note_parts)
+        deals.append(deal)
 
     return deals
 
@@ -412,7 +477,7 @@ def scrape_contabo() -> tuple[List[Dict], Optional[str]]:
 
     deals = extract_contabo_offers_from_html(html, url)
     if not deals:
-        return [], "Could not bind Cloud VPS plan name, including-VAT price, and monthly period on the same card"
+        return [], "Could not bind Cloud VPS plan name, current price, and monthly period on the same card"
 
     return deals, None
 
